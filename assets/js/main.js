@@ -153,3 +153,21 @@ function initBackToTop() {
         });
     });
 }
+// Load the OpenStreetMap iframe only after the visitor asks for it (privacy)
+(function initMapOnClick() {
+    const box = document.querySelector('.map-placeholder');
+    if (!box) return;
+    const btn = box.querySelector('.btn-map');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+        const iframe = document.createElement('iframe');
+        iframe.src = box.dataset.mapSrc;
+        iframe.title = 'Χάρτης: Frigoplus, Μάνδρα';
+        iframe.width = '100%';
+        iframe.height = '350';
+        iframe.style.border = '0';
+        iframe.referrerPolicy = 'no-referrer';
+        box.replaceWith(iframe);
+        iframe.focus();
+    });
+})();
