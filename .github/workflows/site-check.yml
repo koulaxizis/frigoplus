@@ -121,6 +121,37 @@ jobs:
             gh issue create --title "Site check failed" --label site-check --body-file report.md
           fi
 
+      # Tells orOS (notice + To-Do) that the check failed. Runs only on failure and only if
+      # the repo secret OROS_WEBHOOK_URL exists; otherwise it skips quietly. The address is
+      # never printed: curl reads it from stdin, and curl's own errors are discarded.
+      # continue-on-error: a webhook problem never hides or changes the site check result.
+      - name: Notify orOS on failure
+        if: always() && steps.checks.outputs.fails != '0' && steps.checks.outputs.fails != ''
+        continue-on-error: true
+        env:
+          OROS_WEBHOOK_URL: ${{ secrets.OROS_WEBHOOK_URL }}
+          FAILS: ${{ steps.checks.outputs.fails }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "${OROS_WEBHOOK_URL:-}" ]; then
+            echo "OROS_WEBHOOK_URL not set; skipping orOS notice."
+            exit 0
+          fi
+          details=$(grep '❌' report.md | sed -E 's/^- ❌ //' | head -5 | cut -c1-300 | paste -sd ';' - | sed 's/;/; /g')
+          text="[Frigoplus] Ο εβδομαδιαίος έλεγχος του frigoplus.gr απέτυχε (${FAILS} προβλήματα): ${details}. Λεπτομέρειες: ${RUN_URL}"
+          # Keep the JSON under 4 KB: cut the text, never the link.
+          if [ "$(printf '%s' "$text" | wc -c)" -gt 3500 ]; then
+            text="[Frigoplus] Ο εβδομαδιαίος έλεγχος του frigoplus.gr απέτυχε (${FAILS} προβλήματα). Λεπτομέρειες: ${RUN_URL}"
+          fi
+          jq -n --arg text "$text" '{text: $text}' > oros.json
+          code=$(printf 'url = "%s"\n' "$OROS_WEBHOOK_URL" | curl -K - -s -o /dev/null -w '%{http_code}' \
+            --max-time 20 --retry 2 --retry-delay 5 \
+            -H 'Content-Type: application/json' --data-binary @oros.json 2>/dev/null) || code=000
+          case "$code" in
+            2??) echo "orOS notice sent ($code)." ;;
+            *)   echo "::warning::orOS notice failed (HTTP $code). The site check result is unaffected." ;;
+          esac
+
       - name: Fail the run
         if: steps.checks.outputs.fails != '0'
         run: exit 1
