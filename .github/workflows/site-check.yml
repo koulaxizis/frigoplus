@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "41 5 * * 1"   # Mondays 05:41 UTC (07:41/08:41 Athens)
   workflow_dispatch:
+    inputs:
+      test_oros:
+        description: "Δοκιμή orOS: στείλε ένα δοκιμαστικό μήνυμα στο orOS, όποιο κι αν είναι το αποτέλεσμα"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -126,11 +131,12 @@ jobs:
       # never printed: curl reads it from stdin, and curl's own errors are discarded.
       # continue-on-error: a webhook problem never hides or changes the site check result.
       - name: Notify orOS on failure
-        if: always() && steps.checks.outputs.fails != '0' && steps.checks.outputs.fails != ''
+        if: always() && ((steps.checks.outputs.fails != '0' && steps.checks.outputs.fails != '') || inputs.test_oros)
         continue-on-error: true
         env:
           OROS_WEBHOOK_URL: ${{ secrets.OROS_WEBHOOK_URL }}
           FAILS: ${{ steps.checks.outputs.fails }}
+          TEST: ${{ inputs.test_oros && 'yes' || '' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [ -z "${OROS_WEBHOOK_URL:-}" ]; then
@@ -139,6 +145,9 @@ jobs:
           fi
           details=$(grep '❌' report.md | sed -E 's/^- ❌ //' | head -5 | cut -c1-300 | paste -sd ';' - | sed 's/;/; /g')
           text="[Frigoplus] Ο εβδομαδιαίος έλεγχος του frigoplus.gr απέτυχε (${FAILS} προβλήματα): ${details}. Λεπτομέρειες: ${RUN_URL}"
+          if [ -n "$TEST" ]; then
+            text="[Frigoplus] Δοκιμή: η ειδοποίηση από τον έλεγχο του frigoplus.gr φτάνει στο orOS (αποτέλεσμα ελέγχου: ${FAILS:-?} προβλήματα). Λεπτομέρειες: ${RUN_URL}"
+          fi
           # Keep the JSON under 4 KB: cut the text, never the link.
           if [ "$(printf '%s' "$text" | wc -c)" -gt 3500 ]; then
             text="[Frigoplus] Ο εβδομαδιαίος έλεγχος του frigoplus.gr απέτυχε (${FAILS} προβλήματα). Λεπτομέρειες: ${RUN_URL}"
