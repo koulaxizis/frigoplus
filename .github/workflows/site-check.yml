@@ -55,16 +55,54 @@ jobs:
           build=$(gh api "repos/${GITHUB_REPOSITORY}/pages/builds/latest" --jq '.status + " " + .created_at' 2>/dev/null || echo "unknown")
           case "$build" in built*) ok "Pages deploy: $build";; building*|queued*|unknown) warn "Pages deploy: $build (not finished or unreadable)";; *) bad "Pages deploy: $build";; esac
 
-          grep -oE 'href="https?://[^"]+"' index.html | sed -E 's/^href="|"$//g' | sort -u | while read -r link; do
-            code=$(curl -s -o /dev/null -L --max-time 20 -A "Mozilla/5.0 (site-check)" -w '%{http_code}' "$link")
-            case "$code" in
-              2??|3??) echo "OK $code $link" ;;
-              404|410|000|5??) echo "BAD $code $link" ;;
-              *) echo "WARN $code $link (the site may block bots)" ;;
+          # One link check with retries. Prints "<status> <code>": status OK, BAD or BLOCKED.
+          # BAD = gone or down (404, 410, 5xx, no answer, or the page lost the expected text).
+          # BLOCKED = any other answer, usually a site refusing automated requests (403, 429),
+          # so it is a warning to check by hand, not a broken link.
+          ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          check_link() {  # $1 url, $2 attempts, $3 text the page must contain (optional)
+            local url=$1 tries=$2 must=${3:-} n=1 code st
+            while :; do
+              code=$(curl -s -o page.tmp -L --max-time 25 -A "$ua" \
+                -H 'Accept: text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' \
+                -H 'Accept-Language: el-GR,el;q=0.9,en;q=0.8' \
+                -w '%{http_code}' "$url") || true
+              case "$code" in
+                2??|3??)
+                  if [ -n "$must" ] && ! grep -qi "$must" page.tmp; then st=BAD; code="$code (page no longer mentions '$must')"
+                  else st=OK; fi ;;
+                404|410|000|5??) st=BAD ;;
+                *) st=BLOCKED ;;
+              esac
+              # Retry anything that is not OK: bot walls and timeouts are often temporary.
+              if [ "$st" = OK ] || [ "$n" -ge "$tries" ]; then break; fi
+              n=$((n+1)); sleep $((n*10))
+            done
+            rm -f page.tmp
+            echo "$st $code (attempt $n/$tries)"
+          }
+
+          # Partner link (Autotriti.gr article). Checked by hand since 2026-12-05; now automatic,
+          # with 3 attempts and a check that the article still names Frigo Plus.
+          partner=$(grep -oE 'href="https?://[^"]*autotriti\.gr[^"]*"' index.html | head -1 | sed -E 's/^href="|"$//g')
+          if [ -z "$partner" ]; then
+            warn "Partner link (Autotriti.gr) not found in index.html"
+          else
+            res=$(check_link "$partner" 3 "frigo")
+            echo "Partner link: $res $partner"
+            case "$res" in
+              OK*)      ok "Partner link (Autotriti.gr): ${res#OK } $partner" ;;
+              BLOCKED*) warn "Partner link (Autotriti.gr): ${res#BLOCKED } $partner — the site refuses automated requests; check it by hand" ;;
+              *)        bad "Partner link (Autotriti.gr): ${res#BAD } $partner" ;;
             esac
+          fi
+
+          grep -oE 'href="https?://[^"]+"' index.html | sed -E 's/^href="|"$//g' | grep -v 'autotriti\.gr' | sort -u | while read -r link; do
+            res=$(check_link "$link" 2)
+            echo "${res%% *} ${res#* } $link"
           done > links.txt
-          while read -r st code link; do
-            case "$st" in OK) ok "$code $link";; BAD) bad "$code $link";; *) warn "$code $link";; esac
+          while read -r st rest; do
+            case "$st" in OK) ok "$rest";; BAD) bad "$rest";; *) warn "$rest (the site may block bots)";; esac
           done < links.txt
 
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
