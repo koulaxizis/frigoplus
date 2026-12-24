@@ -324,6 +324,7 @@ a:hover {
    ================================ */
 .hero {
     background-image: url('../images/banner.jpg');
+    background-image: image-set(url('../images/banner.webp') type('image/webp'), url('../images/banner.jpg') type('image/jpeg'));
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -1037,6 +1038,78 @@ address {
     cursor: pointer;
 }
 
+.btn-directions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 10px 20px;
+    border-radius: 6px;
+    background: var(--primary-color, #0066cc);
+    color: #fff !important;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: var(--transition);
+}
+
+.btn-directions:hover {
+    background: var(--secondary-color);
+}
+
+[data-theme="dark"] .btn-directions {
+    color: #1a1a1a !important;
+}
+
+/* ================================
+   Call bar (mobile only)
+   ================================ */
+.call-bar {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .call-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        min-height: 56px;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        color: #fff !important;
+        font-size: 1.1rem;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        text-decoration: none !important;
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .call-bar:active {
+        background: linear-gradient(135deg, #ee5a24 0%, #d63031 100%);
+    }
+
+    /* Keep the page end and the back-to-top button clear of the bar */
+    body {
+        padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .back-to-top {
+        bottom: calc(56px + 16px + env(safe-area-inset-bottom, 0px));
+        right: 16px;
+    }
+
+    .hero {
+        background-image: url('../images/banner.jpg');
+        background-image: image-set(url('../images/banner-960.webp') type('image/webp'), url('../images/banner.jpg') type('image/jpeg'));
+    }
+}
+
 .map-note,
 .reviews-note {
     font-size: 0.85rem;
@@ -1217,7 +1290,7 @@ address {
    Print Styles
    ================================ */
 @media print {
-    .header, .footer, .mobile-menu-toggle, .theme-toggle, .back-to-top {
+    .header, .footer, .mobile-menu-toggle, .theme-toggle, .back-to-top, .call-bar {
         display: none;
     }
 
