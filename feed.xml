@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Νέα του frigoplus.gr (RSS 2.0, ελληνικά).
-  Μόνο ό,τι βλέπει ένας επισκέπτης στο site. Κάθε νέο <item> μπαίνει πρώτο,
-  με νέο <guid> που δεν αλλάζει ποτέ και δεν ξαναχρησιμοποιείται.
-  Μετά από κάθε αλλαγή ενημερώνεται και το <lastBuildDate>.
+  Μόνο ό,τι βλέπει ένας επισκέπτης στο site. Κάθε νέο item μπαίνει πρώτο,
+  με νέο guid που δεν αλλάζει ποτέ και δεν ξαναχρησιμοποιείται.
+  Κάθε item έχει kx:summary: ελληνικά, έως 280 χαρακτήρες με ακριβώς έναν σύνδεσμο.
+  Πολλές αλλαγές της ίδιας ημέρας μπαίνουν σε ένα item.
+  Μετά από κάθε αλλαγή ενημερώνεται και το lastBuildDate.
 -->
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:kx="https://koulaxizis.gr/ns/updates">
   <channel>
     <title>Frigoplus: Νέα του site</title>
     <link>https://frigoplus.gr/</link>
@@ -23,21 +25,16 @@
       <link>https://frigoplus.gr/#contact</link>
       <guid isPermaLink="false">frigoplus-2026-12-24-kinito</guid>
       <pubDate>Thu, 24 Dec 2026 10:03:23 +0000</pubDate>
+      <kx:summary>Frigoplus: στο κινητό, ένα κουμπί στο κάτω μέρος της οθόνης καλεί κατευθείαν το συνεργείο στη Μάνδρα, και το «Οδηγίες (Google Maps)» κάτω από τον χάρτη ανοίγει τη διαδρομή ως εκεί. Οι εικόνες του site είναι πλέον ελαφρύτερες. https://frigoplus.gr/#contact</kx:summary>
       <description>Στο κινητό, ένα κουμπί στο κάτω μέρος της οθόνης καλεί κατευθείαν το 210-5561-566. Κάτω από τον χάρτη, το «Οδηγίες (Google Maps)» ανοίγει τη διαδρομή ως το συνεργείο. Οι εικόνες του site είναι πλέον ελαφρύτερες.</description>
     </item>
     <item>
-      <title>Νέα σελίδα: Πολιτική απορρήτου</title>
+      <title>Πολιτική απορρήτου και ώρες λειτουργίας με έκτακτα 24/7</title>
       <link>https://frigoplus.gr/privacy.html</link>
-      <guid isPermaLink="false">frigoplus-2026-12-22-privacy</guid>
+      <guid isPermaLink="false">frigoplus-2026-12-22-privacy-orario</guid>
       <pubDate>Tue, 22 Dec 2026 20:29:01 +0000</pubDate>
-      <description>Η Πολιτική απορρήτου εξηγεί ποια στοιχεία φτάνουν στη Frigoplus όταν επικοινωνείτε μαζί της και τι γίνεται με αυτά. Θα τη βρείτε στο κάτω μέρος κάθε σελίδας.</description>
-    </item>
-    <item>
-      <title>Ώρες λειτουργίας: έκτακτα περιστατικά 24/7, χάρτης με ένα πάτημα</title>
-      <link>https://frigoplus.gr/#hours</link>
-      <guid isPermaLink="false">frigoplus-2026-12-22-orario</guid>
-      <pubDate>Mon, 21 Dec 2026 22:49:02 +0000</pubDate>
-      <description>Οι ώρες λειτουργίας δείχνουν πλέον ότι τα έκτακτα περιστατικά εξυπηρετούνται 24/7. Ο χάρτης της επικοινωνίας φορτώνει από το OpenStreetMap μόνο όταν πατήσετε «Εμφάνιση χάρτη».</description>
+      <description>Νέα σελίδα Πολιτικής απορρήτου, στο κάτω μέρος κάθε σελίδας: ποια στοιχεία φτάνουν στη Frigoplus όταν επικοινωνείτε μαζί της και τι γίνεται με αυτά. Οι ώρες λειτουργίας δείχνουν πλέον ότι τα έκτακτα περιστατικά εξυπηρετούνται 24/7, και ο χάρτης φορτώνει από το OpenStreetMap μόνο όταν πατήσετε «Εμφάνιση χάρτη».</description>
+      <kx:summary>Frigoplus: νέα σελίδα Πολιτικής απορρήτου, που εξηγεί ποια στοιχεία φτάνουν στο συνεργείο όταν επικοινωνείτε μαζί του. Οι ώρες λειτουργίας δείχνουν πλέον τα έκτακτα περιστατικά 24/7, και ο χάρτης φορτώνει μόνο όταν τον ζητήσετε. https://frigoplus.gr/privacy.html</kx:summary>
     </item>
   </channel>
 </rss>
