@@ -1,0 +1,127 @@
+# Monthly check of the Google rating shown on frigoplus.gr (the «4.9» badge).
+# Runs without any AI model. It only REPORTS: the site text is business content and
+# changes only on the owner's decision. On a difference (or an API error) it opens or
+# comments on an issue labelled "rating-check" and, if OROS_WEBHOOK_URL exists, tells orOS.
+#
+# Needs the repo secret GOOGLE_PLACES_API_KEY (Places API (New), key restricted to that
+# API). Without it the run is skipped quietly. Optional repo variable FRIGOPLUS_PLACE_ID:
+# without it the place is found by text search, and the found name and id are printed,
+# so the owner can store the id as the variable once.
+name: Rating check
+
+on:
+  schedule:
+    - cron: "17 6 1 * *"   # 1st of each month 06:17 UTC (08:17/09:17 Athens)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  rating:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare Google rating with the site
+        id: rating
+        env:
+          KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          PLACE_ID: ${{ vars.FRIGOPLUS_PLACE_ID }}
+        run: |
+          set -u
+          report=report.md
+          echo "## Rating check $(date -u +%Y-%m-%d)" > "$report"
+          if [ -z "${KEY:-}" ]; then
+            echo "- ⏭️ GOOGLE_PLACES_API_KEY not set; check skipped." >> "$report"
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            echo "status=skipped" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Rating shown on the site: the number inside the google-badge block.
+          site=$(grep -A2 'class="google-badge"' index.html | grep -oE '>[0-9]\.[0-9]<' | head -1 | tr -d '<>')
+
+          fields='id,displayName,rating,userRatingCount'
+          if [ -n "${PLACE_ID:-}" ]; then
+            curl -s --max-time 20 -o place.json -w '%{http_code}' \
+              -H "X-Goog-Api-Key: $KEY" -H "X-Goog-FieldMask: $fields" \
+              "https://places.googleapis.com/v1/places/${PLACE_ID}?languageCode=el" > code.txt || echo 000 > code.txt
+          else
+            jq -n '{textQuery: "Frigoplus Μάνδρα Αττικής", languageCode: "el", pageSize: 1}' > q.json
+            curl -s --max-time 20 -o res.json -w '%{http_code}' -X POST \
+              -H "X-Goog-Api-Key: $KEY" -H "X-Goog-FieldMask: places.${fields//,/,places.}" \
+              -H 'Content-Type: application/json' --data-binary @q.json \
+              "https://places.googleapis.com/v1/places:searchText" > code.txt || echo 000 > code.txt
+            jq '.places[0] // {}' res.json > place.json 2>/dev/null || echo '{}' > place.json
+          fi
+          code=$(cat code.txt)
+          google=$(jq -r '.rating // empty' place.json 2>/dev/null)
+          count=$(jq -r '.userRatingCount // empty' place.json 2>/dev/null)
+          name=$(jq -r '.displayName.text // empty' place.json 2>/dev/null)
+          pid=$(jq -r '.id // empty' place.json 2>/dev/null)
+
+          if [ "${code#2}" = "$code" ] || [ -z "$google" ]; then
+            msg=$(jq -r '.error.message // empty' place.json res.json 2>/dev/null | head -1 | cut -c1-200)
+            echo "- ❌ Google answer unreadable (HTTP $code) ${msg}" >> "$report"
+            echo "status=error" >> "$GITHUB_OUTPUT"
+          else
+            google=$(printf '%.1f' "$google")
+            echo "- Google: **$google** ($count reviews), place: $name ($pid)" >> "$report"
+            echo "- Site: **${site:-not found}**" >> "$report"
+            [ -z "${PLACE_ID:-}" ] && echo "- ℹ️ Found by text search. If this is the right place, store its id as repo variable FRIGOPLUS_PLACE_ID." >> "$report"
+            if [ "$google" = "$site" ]; then
+              echo "- ✅ Same rating." >> "$report"
+              echo "status=same" >> "$GITHUB_OUTPUT"
+            else
+              echo "- ⚠️ Different: Google $google, site ${site:-?}. The site is not changed automatically; decide whether to update it." >> "$report"
+              echo "status=different" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "google=${google:-}" >> "$GITHUB_OUTPUT"
+          echo "site=${site:-}" >> "$GITHUB_OUTPUT"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update issue
+        if: steps.rating.outputs.status == 'different' || steps.rating.outputs.status == 'error'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create rating-check --color FBCA04 --description "Monthly Google rating check" 2>/dev/null || true
+          num=$(gh issue list --label rating-check --state open --json number --jq '.[0].number')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file report.md
+          else
+            gh issue create --title "Google rating differs from the site" --label rating-check --body-file report.md
+          fi
+
+      # Same pattern as Site check: only if the secret exists; the address is never printed.
+      - name: Notify orOS
+        if: steps.rating.outputs.status == 'different' || steps.rating.outputs.status == 'error'
+        continue-on-error: true
+        env:
+          OROS_WEBHOOK_URL: ${{ secrets.OROS_WEBHOOK_URL }}
+          STATUS: ${{ steps.rating.outputs.status }}
+          GOOGLE: ${{ steps.rating.outputs.google }}
+          SITE: ${{ steps.rating.outputs.site }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "${OROS_WEBHOOK_URL:-}" ]; then
+            echo "OROS_WEBHOOK_URL not set; skipping orOS notice."
+            exit 0
+          fi
+          if [ "$STATUS" = different ]; then
+            text="[Frigoplus] Η βαθμολογία Google άλλαξε: Google ${GOOGLE}, στο site ${SITE}. Το site δεν αλλάζει χωρίς δική σου απόφαση. Λεπτομέρειες: ${RUN_URL}"
+          else
+            text="[Frigoplus] Ο μηνιαίος έλεγχος βαθμολογίας Google δεν διάβασε απάντηση από το Google. Λεπτομέρειες: ${RUN_URL}"
+          fi
+          jq -n --arg text "$text" '{text: $text}' > oros.json
+          code=$(printf 'url = "%s"\n' "$OROS_WEBHOOK_URL" | curl -K - -s -o /dev/null -w '%{http_code}' \
+            --max-time 20 --retry 2 --retry-delay 5 \
+            -H 'Content-Type: application/json' --data-binary @oros.json 2>/dev/null) || code=000
+          case "$code" in
+            2??) echo "orOS notice sent ($code)." ;;
+            *)   echo "::warning::orOS notice failed (HTTP $code)." ;;
+          esac
