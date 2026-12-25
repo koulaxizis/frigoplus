@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Νέα του frigoplus.gr (RSS 2.0, ελληνικά).
+  Μόνο ό,τι βλέπει ένας επισκέπτης στο site. Κάθε νέο <item> μπαίνει πρώτο,
+  με νέο <guid> που δεν αλλάζει ποτέ και δεν ξαναχρησιμοποιείται.
+  Μετά από κάθε αλλαγή ενημερώνεται και το <lastBuildDate>.
+-->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Frigoplus: Νέα του site</title>
+    <link>https://frigoplus.gr/</link>
+    <description>Τα νέα του frigoplus.gr, του site της Frigoplus, συνεργείου επισκευής και συντήρησης ψυκτικών θαλάμων φορτηγών στη Μάνδρα Αττικής.</description>
+    <language>el</language>
+    <lastBuildDate>Thu, 24 Dec 2026 10:03:23 +0000</lastBuildDate>
+    <atom:link href="https://frigoplus.gr/feed.xml" rel="self" type="application/rss+xml"/>
+    <image>
+      <url>https://frigoplus.gr/assets/images/banner.jpg</url>
+      <title>Frigoplus: Νέα του site</title>
+      <link>https://frigoplus.gr/</link>
+    </image>
+    <item>
+      <title>Στο κινητό: κουμπί κλήσης και οδηγίες για το συνεργείο</title>
+      <link>https://frigoplus.gr/#contact</link>
+      <guid isPermaLink="false">frigoplus-2026-12-24-kinito</guid>
+      <pubDate>Thu, 24 Dec 2026 10:03:23 +0000</pubDate>
+      <description>Στο κινητό, ένα κουμπί στο κάτω μέρος της οθόνης καλεί κατευθείαν το 210-5561-566. Κάτω από τον χάρτη, το «Οδηγίες (Google Maps)» ανοίγει τη διαδρομή ως το συνεργείο. Οι εικόνες του site είναι πλέον ελαφρύτερες.</description>
+    </item>
+    <item>
+      <title>Νέα σελίδα: Πολιτική απορρήτου</title>
+      <link>https://frigoplus.gr/privacy.html</link>
+      <guid isPermaLink="false">frigoplus-2026-12-22-privacy</guid>
+      <pubDate>Tue, 22 Dec 2026 20:29:01 +0000</pubDate>
+      <description>Η Πολιτική απορρήτου εξηγεί ποια στοιχεία φτάνουν στη Frigoplus όταν επικοινωνείτε μαζί της και τι γίνεται με αυτά. Θα τη βρείτε στο κάτω μέρος κάθε σελίδας.</description>
+    </item>
+    <item>
+      <title>Ώρες λειτουργίας: έκτακτα περιστατικά 24/7, χάρτης με ένα πάτημα</title>
+      <link>https://frigoplus.gr/#hours</link>
+      <guid isPermaLink="false">frigoplus-2026-12-22-orario</guid>
+      <pubDate>Mon, 21 Dec 2026 22:49:02 +0000</pubDate>
+      <description>Οι ώρες λειτουργίας δείχνουν πλέον ότι τα έκτακτα περιστατικά εξυπηρετούνται 24/7. Ο χάρτης της επικοινωνίας φορτώνει από το OpenStreetMap μόνο όταν πατήσετε «Εμφάνιση χάρτη».</description>
+    </item>
+  </channel>
+</rss>
